@@ -41,5 +41,3 @@ def divsiPoison [Monad m] [HasUB m] (exact : Bool := false)
         if x' = BitVec.intMin n ∧ y' = BitVec.allOnes n then throwUB
         else if exact ∧ x'.srem y' ≠ 0#n then pure .poison
         else pure (.value (x'.sdiv y'))
-
-end Arith

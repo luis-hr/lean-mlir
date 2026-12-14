@@ -11,8 +11,10 @@ inductive ReductionKind where
   | mul
   deriving Repr, DecidableEq, Lean.ToExpr, Inhabited
 
+abbrev si_type := BitVec 64
+
 inductive Op where
   | reduce (length : ℕ) (t : Builtin.Scalar) (acc : Bool) : ReductionKind -> Op
-  | extract (length : ℕ) (t : Builtin.Scalar)
+  | extract (dims : List ℕ) (t : Builtin.Scalar) (dyn_pos : List (Option (si_type) ))
   -- | extract (vector_dim : List ℕ) (ind_list : List (Option ℕ))
   deriving DecidableEq, Inhabited, Lean.ToExpr, Repr

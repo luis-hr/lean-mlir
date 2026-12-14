@@ -10,6 +10,12 @@ namespace Scf
 def forLoop [Monad m] (n : Nat) (iv : Nat → ι) (body : ι → σ → m σ) (init : σ) : m σ :=
   (List.range n).foldlM (fun s k => body (iv k) s) init
 
+def forLoop_alt [Monad m] (n : Nat) (iv : Nat → ι)
+  (body : ι → σ → m σ) (s : σ) : m σ :=
+  match n with
+    | 0 => pure s
+    | n' + 1 => forLoop n' iv body s  >>= body (iv n')
+
 theorem trip_count_0 [Monad m] (iv : Nat → ι) (body : ι → σ → m σ) (init : σ ) :
   forLoop 0 iv body init = pure init := rfl
 
@@ -68,7 +74,7 @@ def scfForInt [Monad m] [HasUB m] (w : ℕ) (lb ub step : ℤ)
   if step ≤ 0 then throwUB
   else
   let trip_count := tripCount lb ub step
-  if !(representable u_cmp w (lb + trip_count*step)) then throwUB
+  if !(representable (!u_cmp) w (lb + trip_count*step)) then throwUB
   else
   forLoop trip_count
          (fun k => PoisonOr.value (BitVec.ofInt w (lb + k * step))) body init

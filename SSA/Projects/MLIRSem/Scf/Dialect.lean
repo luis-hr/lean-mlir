@@ -3,9 +3,6 @@ import SSA.Projects.MLIRSem.Scf.Basic
 import SSA.Projects.MLIRSem.Scf.Semantics
 import LeanMLIR
 
-def HVector.split {A : α → Type} : (as : List α) → HVector A (as ++ bs) → HVector A as × HVector A bs
-  | [],      xs         => (.nil, xs)
-  | _ :: as, .cons x xs => let (l, r) := split as xs; (.cons x l, r)
 
 namespace Scf
 open Builtin

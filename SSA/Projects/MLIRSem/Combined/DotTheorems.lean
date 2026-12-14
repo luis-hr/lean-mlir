@@ -31,8 +31,8 @@ theorem reduce_eq_chain (a b : Fin 4 → IntW 32) :
 theorem scfFor_0_4_1 {σ} (lb ub step : IntW IntType.index.width)
     (hlb : lb = .value (BitVec.ofInt _ 0)) (hub : ub = .value (BitVec.ofInt _ 4))
     (hstep : step = .value (BitVec.ofInt _ 1))
-    (body : IntW IntType.index.width → σ → UBM σ) (init : σ) :
-    Scf.scfFor (m := UBM) false IntType.index.width lb ub step body init =
+    (body : IntW IntType.index.width → σ → MemM σ) (init : σ) :
+    Scf.scfFor (m := MemM) false IntType.index.width lb ub step body init =
       (do let s ← body (.value 0#64) init
           let s ← body (.value 1#64) s
           let s ← body (.value 2#64) s

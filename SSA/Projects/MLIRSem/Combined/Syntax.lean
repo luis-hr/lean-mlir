@@ -2,6 +2,7 @@ import SSA.Projects.MLIRSem.Combined.Dialect
 import SSA.Projects.MLIRSem.Arith.Syntax
 import SSA.Projects.MLIRSem.VectorD.Syntax
 import SSA.Projects.MLIRSem.Scf.Syntax
+import SSA.Projects.MLIRSem.Memref.Syntax
 import LeanMLIR
 import LeanMLIR.MLIRSyntax.TransformRegions
 
@@ -14,11 +15,13 @@ def opName : Op → String
   | .arith o  => Arith.opName o
   | .vector o => VectorD.opName o
   | .scf o    => Scf.opName o
+  | .memref o => Memref.opName o
 
 def printAttributes : Op → String
   | .arith o  => Arith.printAttributes o
   | .vector o => VectorD.printAttributes o
   | .scf o    => Scf.printAttributes o
+  | .memref o => Memref.printAttributes o
 
 instance : DialectPrint MLIRSemDialect where
   printOpName     := opName
@@ -31,7 +34,7 @@ instance : DialectPrint MLIRSemDialect where
 /-! ## Lean-term generation (needed by `[mlirsem_com| …]`) -/
 
 instance : DialectToExpr MLIRSemDialect where
-  toExprM       := .const ``UBM []
+  toExprM       := .const ``MemM []
   toExprDialect := .const ``MLIRSem.MLIRSemDialect []
 
 /-! ## Parsing -/
@@ -41,6 +44,8 @@ def parseOp (opStx : MLIR.AST.Op 0) (argTys : List Ty) : Except TransformError O
     Op.arith <$> Arith.parseOp opStx argTys
   else if opStx.name.startsWith "vector." then
     Op.vector <$> VectorD.parseOp opStx argTys
+  else if opStx.name.startsWith "memref." then
+    Op.memref <$> Memref.parseOp opStx argTys
   else
     throw <| .unsupportedOp opStx.name
 

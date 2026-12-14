@@ -39,7 +39,7 @@ def dotIn (a b : Nat → Int) : Ctxt.Valuation (Ctxt.ofList [v4i32, v4i32]) :=
 
 -- a = [1,2,3,4], b = [5,6,7,8]:  5 + 12 + 21 + 32 = 70
 #eval dotRed.denote  (dotIn (· + 1) (· + 5))     -- expect ok [70]
-#eval dotLoop.denote (dotIn (· + 1) (· + 5))     -- expect ok [70]
+#eval runMem (dotLoop.denote (dotIn (· + 1) (· + 5)))     -- expect ok [70]
 
 
 end MLIRSem

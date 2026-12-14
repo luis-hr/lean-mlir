@@ -11,20 +11,33 @@ open LeanMLIR MLIR.AST
 
 /-! ## Printing -/
 
+instance : ToString IntType where
+  toString
+  | .index => "index"
+  | .int n => s!"i{n}"
+
+instance : ToString Scalar where
+  toString
+  | .int s => toString s
+
 instance : ToString Ty where
   toString
-    | .shaped .scalar (.int (.int w)) => s!"i{w}"
-    | .shaped .scalar (.int .index) => "index"
+    | .shaped .scalar s => toString s
     | .shaped (.vector ds) (.int (.int w)) =>
         s!"vector<{"x".intercalate (ds.map toString)}xi{w}>"
     | .shaped (.vector ds) (.int .index) =>
         s!"vector<{"x".intercalate (ds.map toString)}xindex>"
+    | .memref l s =>
+       let s' := l |> List.map (fun opt => match opt with | .none => "?" | .some n => toString n)
+         |> "x".intercalate
+       if l.isEmpty then s!"memref<{toString s}>" else s!"memref<{s'}x{toString s}>"
 
 /-! ## Helpers -/
 
 /-- The integer-like type an op works on, read from its first operand. -/
 def Ty.toShapedInt? : Ty → Option ShapedInt
   | .shaped s (.int it) => some ⟨s, it⟩
+  | .memref _ _ => none
 
 /-! ### Vector types
 
@@ -50,24 +63,57 @@ def parseVectorStr (s : String) : Option (List Nat × Nat) := do
   let w ← (elem.drop 1).toString.toNat?
   return (dims, w)
 
+/-! ### Memref types
+
+Like vector types, memref types are written as strings: `!"memref<?x400xi32>"`.
+A `?` is a dynamic dimension (`none`). -/
+
+/-- Decode an element type: `iN` or `index`. -/
+def parseScalarStr (s : String) : Option Scalar :=
+  if s == "index" then some (.int .index)
+  else if s.startsWith "i" then (fun w => .int (.int w)) <$> (s.drop 1).toString.toNat?
+  else none
+
+/-- Split `["?", "400", "i32"]` into the leading dims (`?` = `none`) and the rest. -/
+def splitMemDims : List String → List (Option Nat) × List String
+  | p :: ps =>
+    if p == "?" then let (ds, rest) := splitMemDims ps; (none :: ds, rest)
+    else match p.toNat? with
+      | some n => let (ds, rest) := splitMemDims ps; (some n :: ds, rest)
+      | none   => ([], p :: ps)
+  | [] => ([], [])
+
+/-- Decode `"memref<?x400xi32>"` into dims `[none, some 400]` and element type `i32`. -/
+def parseMemrefStr (s : String) : Option (List (Option Nat) × Scalar) := do
+  guard (s.startsWith "memref<" && s.endsWith ">")
+  let body := ((s.drop 7).dropEnd 1).toString
+  let (dims, rest) := splitMemDims (body.splitOn "x")
+  let elem ← parseScalarStr ("x".intercalate rest)
+  return (dims, elem)
+
 /-! ## Parsing -/
 
 /-- Parse a generic-syntax MLIR type into a builtin `Ty`.
-    Supports `iN` and (as strings) `!"vector<…xiN>"`. -/
+    Supports `iN`, `index`, and (as strings) `!"vector<…xiN>"` and `!"memref<…>"`. -/
 def mkTy : MLIRType φ → Except TransformError Ty
   | .int .Signless (.concrete w) => return .shaped .scalar (.int (.int w))
   | .index => return .shaped .scalar (.int .index)
-  | .undefined s => match parseVectorStr s with
-    | some (dims, w) => return .shaped (.vector dims) (.int (.int w))
-    | none => throw .unsupportedType
+  | .undefined s => match parseVectorStr s, parseMemrefStr s with
+    | some (dims, w), _ => return .shaped (.vector dims) (.int (.int w))
+    | none, some (dims, elem) => return .memref dims elem
+    | none, none => throw .unsupportedType
   | _ => throw .unsupportedType
 
-/-! ## Showing values (for `#eval`), shared by all dialects -/
+/-- Print a (possibly multi-dimensional) vector of integers as nested lists. -/
+def reprVec : (ds : List Nat) → denoteVec ds (IntW w) → String
+  | [],      x => toString (show PoisonOr (BitVec w) from x)
+  | _ :: tl, v => "[" ++ ", ".intercalate ((List.finRange _).map fun i => reprVec tl (v i)) ++ "]"
 
 instance : ∀ t : Ty, Repr (TyDenote.toType t)
   | .shaped .scalar (.int _) =>
       ⟨fun x _ => toString (show PoisonOr (BitVec _) from x)⟩
-  | .shaped (.vector _) (.int _) =>
-      ⟨fun x _ => toString ((List.finRange _).map fun i => toString (show PoisonOr (BitVec _) from x i))⟩
-
+  | .shaped (.vector ds) (.int it) =>
+      ⟨fun x _ => reprVec (w := it.width) ds x⟩
+  | .memref _ _ =>
+      ⟨fun x _ => s!"ref {(show Nat from x)}"⟩
 end Builtin

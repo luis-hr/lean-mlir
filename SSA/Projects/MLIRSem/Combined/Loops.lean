@@ -34,10 +34,10 @@ def sumLoop := [mlirsem_com| {
 def sumIn (lb ub step init : Int) : Ctxt.Valuation (Ctxt.ofList [i32, i32, i32, i32]) :=
   Ctxt.Valuation.ofHVector [v32 init, v32 step, v32 ub, v32 lb]ₕ
 
-#eval sumLoop.denote (sumIn 0 4 1 10)    -- expect ok [16]   (10 + 0+1+2+3)
-#eval sumLoop.denote (sumIn 0 10 3 0)    -- expect ok [18]   (0+3+6+9)
-#eval sumLoop.denote (sumIn 5 5 1 7)     -- expect ok [7]    (zero iterations)
-#eval sumLoop.denote (sumIn 0 4 0 0)     -- expect error (UB: step = 0)
+#eval runMem (sumLoop.denote (sumIn 0 4 1 10))    -- expect ok [16]   (10 + 0+1+2+3)
+#eval runMem (sumLoop.denote (sumIn 0 10 3 0))    -- expect ok [18]   (0+3+6+9)
+#eval runMem (sumLoop.denote (sumIn 5 5 1 7))     -- expect ok [7]    (zero iterations)
+#eval runMem (sumLoop.denote (sumIn 0 4 0 0))     -- expect error (UB: step = 0)
 
 /-! ### Two iter_args of different types, plus a captured value
 
@@ -60,6 +60,6 @@ def twoIn (lb ub step s0 c0 k : Int) :
     Ctxt.Valuation (Ctxt.ofList [i32, i64, i64, i32, i32, i32, i32]) :=
   Ctxt.Valuation.ofHVector [v32 k, v64 1, v64 c0, v32 s0, v32 step, v32 ub, v32 lb]ₕ
 
-#eval twoLoop.denote (twoIn 0 4 1 100 0 5)   -- expect ok [120, 4]
+#eval runMem (twoLoop.denote (twoIn 0 4 1 100 0 5))   -- expect ok [120, 4]
 
 end MLIRSem

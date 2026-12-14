@@ -70,9 +70,13 @@ def parseOp (opStx : MLIR.AST.Op 0) (argTys : List Ty) : Except TransformError O
     let kind ← parseKind opStx
     return .reduce n s (!rest.isEmpty) kind      -- a 2nd operand is the accumulator
   | "vector.extract" => do
-    let [.shaped (.vector [n]) s, .shaped .scalar (.int .index)] := argTys
-      | throw <| .generic "vector.extract: expected a 1-D vector and one `index` position"
-    return .extract n s
+    let .shaped (.vector dims) s :: idx := argTys
+      | throw <| .generic "vector.extract: expected a vector as first operand"
+    unless idx.all (· == indexTy) do
+      throw <| .generic "vector.extract: positions must be `index` operands"
+    -- all positions are dynamic: static positions need `array<i64: …>`, which the
+    -- generic parser cannot read yet
+    return .extract dims s (idx.map fun _ => none)
   | name => throw <| .unsupportedOp name
 
 instance : DialectParse VectorDialect 0 where

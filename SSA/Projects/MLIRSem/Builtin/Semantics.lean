@@ -40,6 +40,10 @@ def Shape.map₂  (f : α → β →  γ) :
   | .scalar,   a, b => f a b
   | .vector l, a, b => map₂_helperM f l a b
 
+def Shape.ofDims : List ℕ → Shape
+  | [] => .scalar
+  | x :: xs => .vector (x :: xs)
+
 def IntType.denote (t : IntType) : Type := IntW t.width
 
 def Scalar.denote : Scalar -> Type
@@ -48,7 +52,7 @@ def Scalar.denote : Scalar -> Type
 structure Buffer where
   data_type : Scalar
   sizes : List Nat
-  data : denoteVec sizes (data_type.denote)
+  data : denoteVec sizes data_type.denote
 
 def readVec : (sizes : List Nat) → denoteVec sizes α → List Nat → Option α
   | [],      x, []      => some x
@@ -63,6 +67,12 @@ def writeVec : (sizes : List Nat) → α → denoteVec sizes α → List Nat →
     else none
   | _, _, _ , _ => none
 
+def extractVec : (dims : List Nat) → (ind : List Nat) → denoteVec dims α →
+    Option (denoteVec (dims.drop ind.length) α)
+  | _,       [],      v => some v
+  | d :: ds, i :: is, v => if h : i < d then extractVec ds is (v ⟨i, h⟩) else none
+  | [],      _ :: _,  _ => none
+
 def ex_vec1 := fun (_ : Fin 4) (_ : Fin 3) => 1
 
 #eval (Option.getD (writeVec [4, 3] 2 ex_vec1 [1, 1]) ex_vec1) 1 1
@@ -71,8 +81,6 @@ instance : TyDenote Ty where
   toType
   | .shaped s e => s.denote e.denote
   | .memref _ _ => Nat
-
-
 
 @[simp_denote] theorem toType_toTy (t : ShapedInt) :
     TyDenote.toType t.toTy = t.shape.denote (IntW (t.val.width)) := rfl

@@ -14,10 +14,8 @@ inductive Shape
   deriving DecidableEq, Inhabited, Lean.ToExpr, Repr
 
 inductive IntType
-  | int : Nat -> IntType -- ex: i32, i64
+  | int : Nat -> IntType 
   | index : IntType
---| uint : Nat -> IntType
---| sint : Nat -> IntType
   deriving DecidableEq, Inhabited, Lean.ToExpr, Repr
 
 inductive Scalar
@@ -35,14 +33,21 @@ structure ShapedInt where
   val : IntType
   deriving DecidableEq, Inhabited, Lean.ToExpr, Repr
 
+-- The type representing a memref with dimension [sizes] and type [data]
+-- a None entry in the list represents a dynamic [?] dimension.
 structure MemrefScalar where
   sizes : List (Option Nat)
   data : Scalar
   deriving DecidableEq, Inhabited, Lean.ToExpr, Repr
 
-def MemrefScalar.toTy (t : MemrefScalar) := Ty.memref t.sizes t.data
+abbrev MemrefScalar.toTy (t : MemrefScalar) := Ty.memref t.sizes t.data
 
-def ShapedInt.toTy (t : ShapedInt) : Ty := .shaped t.shape (.int (t.val))
+abbrev ShapedInt.toTy (t : ShapedInt) : Ty := .shaped t.shape (.int (t.val))
+
+abbrev indexTy : Ty := .shaped .scalar (.int .index)
+
+def MemrefScalar.IndexList (t : MemrefScalar) : List Ty :=
+  t.sizes.map (fun _ => indexTy )
 
 def IntType.width : IntType -> Nat
   | .int w => w

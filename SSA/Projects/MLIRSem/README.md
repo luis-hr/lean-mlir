@@ -22,6 +22,22 @@ Alternatively, open the repository in the provided dev container
 (`.devcontainer/`, e.g. with VS Code or GitHub Codespaces), which installs
 everything and downloads the Mathlib cache on creation.
 
+## Tested versions
+
+The build was tested with:
+
+| Component | Version | Pinned by |
+| --- | --- | --- |
+| Lean | `leanprover/lean4:nightly-2025-12-01` | `lean-toolchain` (elan installs it automatically) |
+| Mathlib | `2100ee662d0d4b3233534f70716a04f15f74c300` | `lake-manifest.json` |
+| Batteries | `9eab46cb0b18faa48a241f2e03f7304d4e19ebe0` | `lake-manifest.json` |
+| This repository | commit `e55e8cab239c7416625b8c0dabe8894899ea90c2` | — |
+| OS | macOS, local Lean installation (no dev container) | — |
+
+Lean and all Lean dependencies are pinned by files in the repository, so
+building at the commit above reproduces this setup. To build exactly that
+version, run `git checkout e55e8cab2` after cloning.
+
 ## Building
 
 ```bash

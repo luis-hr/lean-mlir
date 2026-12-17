@@ -11,6 +11,11 @@ Theory of static single assignment developed in the Lean proof assistant.
 We also build a wealth of tooling to interact closely with the [MLIR compiler ecosystem](https://mlir.llvm.org/),
 to enable workflows that include formal verification in the day-to-day of MLIR development.
 
+
+### MLIRSem
+The following is from the original README file. Follow the instructions
+in SSA/Projects/MLIRSem/README.md instead to build the project.
+
 #### Documentation
 
 - **Publication: [Verifying Peephole Rewriting In SSA Compiler IRs](https://arxiv.org/abs/2407.03685)**

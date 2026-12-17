@@ -42,6 +42,10 @@ def map' {A : α → Type*} {B : β → Type*} (f' : α → β) (f : ∀ (a : α
   | [],   .nil        => .nil
   | t::_, .cons a as  => .cons (f t a) (map' f' f as)
 
+def split {A : α → Type} : (as : List α) → HVector A (as ++ bs) → HVector A as × HVector A bs
+  | [],      xs         => (.nil, xs)
+  | _ :: as, .cons x xs => let (l, r) := split as xs; (.cons x l, r)
+
 def mapM [Monad m] {α : Type 0} {A : α → Type} {B : α → Type}
     (f : ∀ (a : α), A a → m (B a)) :
     ∀ {l : List α}, HVector A l → m (HVector B l)

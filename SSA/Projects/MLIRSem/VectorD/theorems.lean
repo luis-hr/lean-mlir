@@ -9,9 +9,10 @@ def reduceAddPoison' (x : Fin n -> IntW m)
   IntW m :=
   Fin.foldl n (fun acc i => addPoison (x i) acc ) init
 
+-- This is the product definition presented in the artifact.
+-- It is equivalent to the next, as shown in dot_prod_equiv
 def dot_prod' (x : Fin n -> IntW m) (y : Fin n -> IntW m) : IntW m :=
   Fin.foldl n (fun acc i => addPoison acc (mulPoison (x i)  (y i))) (.value 0)
-
 
 def dot_prod (x : Fin n -> IntW m) (y : Fin n -> IntW m) : IntW m :=
   let prod := fun (i : Fin n)  => mulPoison (x i)  (y i)
